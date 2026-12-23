@@ -2,6 +2,10 @@
   "name": "client",
   "main": "expo-router/entry",
   "version": "1.0.0",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=20.19.4"
+  },
   "scripts": {
     "dev": "expo start",
     "start": "expo start",

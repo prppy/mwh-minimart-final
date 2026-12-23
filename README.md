@@ -16,8 +16,9 @@ mwh-minimart-final/
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) v18+
+- [Node.js](https://nodejs.org/) 22. With nvm, run `nvm install` in the project folder
 - [Expo Go](https://expo.dev/go) on your phone, or an iOS/Android simulator
+- pnpm: `npm install -g pnpm@10` (the only time npm is needed)
 - A `.env` file in `server/` (see below)
 
 ---
@@ -28,19 +29,19 @@ mwh-minimart-final/
 
 ```bash
 cd client
-npm install
+pnpm install
 bash scripts/setup-ui.sh   # generates Gluestack UI components
 ```
 
 > **Prerequisites for `setup-ui.sh`**
-> - Node.js **v18 or higher** is required by the Gluestack CLI. If you use nvm, the script will switch automatically; otherwise ensure your active Node version is v18+.
-> - If this is the **first time** Gluestack has been set up on your machine, run `npx gluestack-ui init` inside `client/` before the setup script. This is a one-time interactive step that configures the CLI for the project.
+> - Node.js **v20.19.4 or higher** is required by Expo. If you use nvm, the script will switch automatically; otherwise ensure your active Node version is v20.19.4+.
+> - If this is the **first time** Gluestack has been set up on your machine, run `pnpm dlx gluestack-ui init` inside `client/` before the setup script. This is a one-time interactive step that configures the CLI for the project.
 
 ### Running the app
 
 ```bash
 cd client
-npm run dev
+pnpm dev
 ```
 
 Then scan the QR code with Expo Go, or press `i` for iOS simulator / `a` for Android emulator / `w` for browser.
@@ -61,17 +62,17 @@ EXPO_PUBLIC_BACKEND_URL=http://localhost:3000/api
 
 ```bash
 cd server
-npm install
-npx prisma generate
-npx prisma migrate deploy
+pnpm install
+pnpm exec prisma generate
+pnpm exec prisma migrate deploy
 ```
 
 ### Running the server
 
 ```bash
 cd server
-npm run dev       # development (auto-restarts on change)
-npm start         # production
+pnpm dev          # development (auto-restarts on change)
+pnpm start        # production
 pnpm test         # access rules
 ```
 
@@ -114,7 +115,7 @@ PEPPERED_SECRET=your_pepper_secret
 
 ## Adding a new Gluestack UI component
 
-Gluestack UI components are not committed to the repo. To add a new one, use the wrapper script instead of running `npx gluestack-ui add` directly:
+Gluestack UI components are not committed to the repo. To add a new one, use the wrapper script instead of running `pnpm dlx gluestack-ui add` directly:
 
 ```bash
 bash client/scripts/add-ui.sh <component>
