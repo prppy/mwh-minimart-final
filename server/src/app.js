@@ -13,13 +13,14 @@ import dotenv from "dotenv";
 // Local .env is loaded by the first import; also try the parent directory
 dotenv.config({ path: "../.env" });
 
+import { serveWebsite, websiteFallback } from "./lib/website.js";
 import { connectDB } from "./lib/db.js";
 import mainRoutes from "./routes/mainRoutes.js";
 import { scheduleArchiveJob } from "./jobs/archiveJob.js";
 import { scheduleOrderExpiryJob } from "./jobs/orderExpiryJob.js";
 
 const app = express();
-// Behind Koyeb's proxy: use the client IP from X-Forwarded-For (one hop) for rate limiting
+// Behind the host's proxy: use the client IP from X-Forwarded-For (one hop) for rate limiting
 app.set("trust proxy", 1);
 const PORT = process.env.PORT || 3000;
 
@@ -61,9 +62,20 @@ const loginLimiter = rateLimit({
 app.use(cors());
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" },
+  contentSecurityPolicy: {
+    directives: {
+      // The website's pages start with small inline scripts
+      "script-src": ["'self'", "'unsafe-inline'"],
+      // Product pictures are links, uploads or pasted-in image data
+      "img-src": ["'self'", "data:", "blob:", "https:"],
+      // The home's network may not have https
+      "upgrade-insecure-requests": null,
+    },
+  },
 }));
 app.use(compression());
 app.use(morgan("combined"));
+serveWebsite(app); // before the limiter: page files are not API requests
 app.use(limiter);
 app.use("/api/authentication/login", loginLimiter);
 app.use(json({ limit: "10mb" }));
@@ -142,6 +154,8 @@ app.use((err, req, res, next) => {
     },
   });
 });
+
+websiteFallback(app);
 
 // 404 handler
 app.use("*", (req, res) => {

@@ -130,3 +130,9 @@ This installs the component **and** automatically updates `client/scripts/ui-com
 git add client/scripts/ui-components.txt
 git commit -m "Add <component> to Gluestack UI components"
 ```
+
+---
+
+## Deployment
+
+Every pull request is tested and built by GitHub. Merging to `main` deploys to Railway. See [docs/deploy.md](docs/deploy.md).
