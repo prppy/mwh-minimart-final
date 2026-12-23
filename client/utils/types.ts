@@ -3,7 +3,7 @@ import { User } from "./auth";
 type Resident = {
   id: number;
   userName: string;
-  userRole: "resident" | "officer" | "developer" | "admin" | "superadmin";
+  userRole: "resident" | "officer" | "admin";
   profilePicture: string | undefined;
 
   createdAt: Date;
@@ -28,7 +28,7 @@ type Resident = {
 type Officer = {
   id: number;
   userName: string;
-  userRole: "officer";
+  userRole: "officer" | "admin";
   profilePicture: string | undefined;
 
   createdAt: Date;

@@ -1,14 +1,15 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import api from "../utils/api";
+import api, { ApiError } from "../utils/api";
 import { authAPI, User } from "../utils/auth";
 import { useIdleTimeout } from "@/hooks/useIdleTimeout";
 
-type Role = "resident" | "officer" | "developer" | "admin" | "superadmin" | null;
+type Role = "resident" | "officer" | "admin" | null;
 
 interface AuthContextType {
   user: User | null;
   role: Role;
+  /** Any staff member (officer or admin) */
   isAdmin: boolean;
   isAuthenticated: boolean;
   loading: boolean;
@@ -20,7 +21,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const INACTIVITY_AUTO_LOGOUT_MS = 5 * 60 * 1000; // 5 minutes
+const RESIDENT_AUTO_LOGOUT_MS = 5 * 60 * 1000; // 5 minutes
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -29,18 +30,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [role, setRole] = useState<Role>(null);
   const [loading, setLoading] = useState(true);
 
+  const refreshToken = useRef<string | null>(null);
+
   const logout = async () => {
-    await AsyncStorage.multiRemove(["token", "user", "@cart"]); // Clear cart on logout
+    refreshToken.current = null;
+    // The cart provider empties the cart itself when the user changes
+    await AsyncStorage.multiRemove(["token", "refreshToken", "user"]);
     api.removeAuth();
     setUser(null);
     setRole(null);
   };
 
-  // Auto logout after inactivity (applies to all authenticated users)
+  // Residents share a kiosk, so they are signed out after 5 minutes. Staff
+  // stay signed in.
   const { resetTimer } = useIdleTimeout({
-    timeout: INACTIVITY_AUTO_LOGOUT_MS,
+    timeout: RESIDENT_AUTO_LOGOUT_MS,
     onIdle: () => {
-      if (user) {
+      if (user && role === "resident") {
         void logout();
       }
     },
@@ -57,6 +63,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, role]);
 
+  // Renew the access token when the server says it has expired
+  useEffect(() => {
+    api.setSessionRenewer(async () => {
+      const current = refreshToken.current;
+      if (current) {
+        try {
+          const token = await authAPI.refresh(current);
+          // Signed out (or someone else signed in) while waiting
+          if (refreshToken.current !== current) return false;
+          api.setAuthToken(token);
+          if (await AsyncStorage.getItem("token")) {
+            await AsyncStorage.setItem("token", token);
+          }
+          return true;
+        } catch (err) {
+          // Offline or a server error: keep the session and try again later
+          if (!(err instanceof ApiError) || err.status !== 403) return false;
+          if (refreshToken.current !== current) return false;
+        }
+      }
+      await logout();
+      return false;
+    });
+    return () => api.setSessionRenewer(null);
+  }, []);
+
   useEffect(() => {
     const loadAuth = async () => {
       try {
@@ -65,6 +97,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
         if (storedUser && storedToken) {
           const parsed = JSON.parse(storedUser);
+          refreshToken.current = await AsyncStorage.getItem("refreshToken");
           setUser(parsed);
           setRole(parsed.userRole); // assumes user has userRole
           api.setAuthToken(storedToken);
@@ -92,11 +125,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
     if (remember) {
       await AsyncStorage.setItem("token", res.accessToken);
+      await AsyncStorage.setItem("refreshToken", res.refreshToken);
       await AsyncStorage.setItem("user", JSON.stringify(res.user));
     } else {
-      await AsyncStorage.multiRemove(["token", "user"]);
+      await AsyncStorage.multiRemove(["token", "refreshToken", "user"]);
     }
 
+    refreshToken.current = res.refreshToken;
     api.setAuthToken(res.accessToken);
     setUser(res.user);
     setRole(res.user.userRole);
@@ -115,11 +150,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     await startSession(res, remember);
   };
 
-  const isAdmin =
-    role === "officer" ||
-    role === "developer" ||
-    role === "admin" ||
-    role === "superadmin";
+  const isAdmin = role === "officer" || role === "admin";
   const isAuthenticated = !!user;
 
   return (

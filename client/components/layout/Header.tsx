@@ -38,7 +38,7 @@ const ORANGE = "#e8502a";
 const Header: React.FC = () => {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, role, logout } = useAuth();
+  const { user, role, isAdmin: isStaff, logout } = useAuth();
 
   const { width } = useWindowDimensions();
   const isMobile = width < MOBILE_BREAKPOINT;
@@ -95,12 +95,7 @@ const Header: React.FC = () => {
         { name: "Sign Out", route: "/", icon: LogOut, action: "logout" },
       ];
     }
-    if (
-      role === "admin" ||
-      role === "superadmin" ||
-      role === "officer" ||
-      role === "developer"
-    ) {
+    if (isStaff) {
       return [
         { name: "Catalogue", route: "/(public)/catalogue", icon: ShoppingBag },
         { name: "Orders", route: "/(admin)/orders", icon: ClipboardList },
@@ -125,13 +120,7 @@ const Header: React.FC = () => {
   let activeTabName = activeTab?.name;
 
   // default to Dashboard if user is officer and no tab matches
-  if (
-    !activeTabName &&
-    (role === "admin" ||
-      role === "superadmin" ||
-      role === "officer" ||
-      role === "developer")
-  ) {
+  if (!activeTabName && isStaff) {
     activeTabName = "Dashboard";
   } else if (!activeTabName && role === "resident") {
     activeTabName = "Profile";
@@ -146,12 +135,7 @@ const Header: React.FC = () => {
     } else if (role === "resident") {
       await logout();
       router.push("/(public)");
-    } else if (
-      role === "admin" ||
-      role === "superadmin" ||
-      role === "officer" ||
-      role === "developer"
-    ) {
+    } else if (isStaff) {
       router.push("/(admin)");
     }
     setMenuOpen(false);

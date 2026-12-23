@@ -1,4 +1,5 @@
 import * as userModel from "../models/userModel.js";
+import { normalizeRole } from "../lib/roles.js";
 
 // create resident in system
 export const createResident = async (req, res, next) => {
@@ -32,13 +33,12 @@ export const createResident = async (req, res, next) => {
   }
 };
 
-// create officer in system
-export const createOfficer = async (req, res, next) => {
+// create a staff account ("officer" or "admin"); both sign in by email
+export const createStaff = (userRole) => async (req, res, next) => {
   try {
     // inserted into mwh_user table
     const { userName } = req.body;
     const { hashedPassword } = res.locals;
-    const userRole = "officer";
 
     // inserted into mwh_officer table
     const { officerEmail } = req.body;
@@ -58,36 +58,7 @@ export const createOfficer = async (req, res, next) => {
   } catch (e) {
     console.error(e.message);
     return res.status(400).json({
-      message: "An error has occurred in creating an officer",
-    });
-  }
-};
-
-// create developer in system
-export const createDeveloper = async (req, res, next) => {
-  try {
-    const { userName } = req.body;
-    const { hashedPassword } = res.locals;
-    const userRole = "developer";
-
-    if (!userName || !hashedPassword) {
-      return res.status(400).json({
-        message: "missing required fields",
-      });
-    }
-
-    const userId = await userModel.insertDeveloper(
-      userName,
-      hashedPassword,
-      userRole
-    );
-
-    res.locals.userId = userId;
-    next();
-  } catch (e) {
-    console.error(e.message);
-    return res.status(400).json({
-      message: "An error has occurred in creating a developer",
+      message: "An error has occurred in creating a staff account",
     });
   }
 };
@@ -204,6 +175,13 @@ export const validateOfficerCredentials = async (req, res, next) => {
   }
 };
 
+// Registering an account doesn't sign in as it, so no tokens are returned
+export const sendRegistered = (req, res) =>
+  res.status(201).json({
+    message: "Account created",
+    userId: res.locals.userId,
+  });
+
 export const sendAuthResponse = async (req, res) => {
   try {
     const { accessToken, refreshToken, user } = res.locals;
@@ -223,7 +201,7 @@ export const sendAuthResponse = async (req, res) => {
           id: user.id,
           userName: user.userName,
           profilePicture: user.profilePicture || null,
-          userRole: user.userRole,
+          userRole: normalizeRole(user.userRole),
         },
       });
     }

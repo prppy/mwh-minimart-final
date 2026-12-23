@@ -50,7 +50,7 @@ Then scan the QR code with Expo Go, or press `i` for iOS simulator / `a` for And
 Create `client/.env` with:
 
 ```env
-BACKEND_URL=http://localhost:3000
+EXPO_PUBLIC_BACKEND_URL=http://localhost:3000/api
 ```
 
 ---
@@ -72,6 +72,7 @@ npx prisma migrate deploy
 cd server
 npm run dev       # development (auto-restarts on change)
 npm start         # production
+npm test          # access rules (no database needed)
 ```
 
 The server runs on port `3000` by default.

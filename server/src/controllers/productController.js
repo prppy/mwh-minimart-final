@@ -77,9 +77,9 @@ export const getProductsByCategory = async (req, res) => {
 export const getProductById = async (req, res) => {
   try {
     const { id } = req.params;
-    const { includeAnalytics = false } = req.query;
 
-    const product = await ProductModel.findById(id, includeAnalytics === 'true');
+    // Readable without signing in: never include analytics, which name residents
+    const product = await ProductModel.findById(id);
 
     if (!product) {
       return res.status(404).json({

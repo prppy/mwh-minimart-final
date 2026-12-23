@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
 import { prisma } from "../lib/db.js";
+import { STAFF_ROLES, isStaff, normalizeRole } from "../lib/roles.js";
 
 dotenv.config({ path: "../.env" });
 
@@ -34,7 +35,7 @@ export const generateAccessToken = async (req, res, next) => {
     }
 
     // create jwt
-    const accessToken = jwt.sign({ userId, role }, ACCESS_TOKEN_SECRET, {
+    const accessToken = jwt.sign({ userId, role: normalizeRole(role) }, ACCESS_TOKEN_SECRET, {
       expiresIn: ACCESS_TOKEN_EXPIRES_IN,
     });
 
@@ -86,7 +87,7 @@ export const verifyAccessToken = async (req, res, next) => {
     
     // Support casing variations of the payload properties
     const userId = accessTokenPayload.userId || accessTokenPayload.User_ID;
-    const role = accessTokenPayload.role || accessTokenPayload.userRole;
+    const role = normalizeRole(accessTokenPayload.role || accessTokenPayload.userRole);
 
     res.locals.userId = userId;
     res.locals.User_ID = userId;
@@ -125,9 +126,34 @@ export const requireRole = (...roles) => (req, res, next) => {
   next();
 };
 
+/** Any signed-in member of staff */
+export const staffOnly = [verifyAccessToken, requireRole(...STAFF_ROLES)];
+
+/** Admins only (staff accounts) */
+export const adminOnly = [verifyAccessToken, requireRole("admin")];
+
+/** The signed-in user whose id is in the URL, or any staff */
+export const selfOrStaff = (param) => [
+  verifyAccessToken,
+  (req, res, next) => {
+    if (!isStaff(req.user.role) && Number(req.params[param]) !== Number(req.user.userId)) {
+      return res.status(403).json({ message: "Insufficient permissions" });
+    }
+    next();
+  },
+];
+
+/**
+ * For routes that show less to visitors. With no token the request continues
+ * without req.user; a bad or expired token is still refused, so the app knows
+ * to renew it.
+ */
+export const optionalAccessToken = (req, res, next) =>
+  req.headers.authorization ? verifyAccessToken(req, res, next) : next();
+
 export const verifyRefreshToken = async (req, res, next) => {
   try {
-    const { refreshToken } = req.cookies;
+    const { refreshToken } = req.body ?? {};
 
     if (!refreshToken) {
       return res.status(403).json({ message: "Refresh token missing" });

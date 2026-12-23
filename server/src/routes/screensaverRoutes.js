@@ -8,6 +8,7 @@ import {
   deleteScreensaverImage,
   updateScreensaverImageOrder,
 } from "../controllers/screensaverController.js";
+import { staffOnly } from '../middlewares/jwtMiddleware.js';
 
 const router = express.Router();
 
@@ -51,8 +52,8 @@ const upload = multer({
 
 // Routes
 router.get("/", getScreensaverImages);
-router.post("/", upload.single("image"), uploadScreensaverImage);
-router.delete("/:id", deleteScreensaverImage);
-router.patch("/:id/order", updateScreensaverImageOrder);
+router.post("/", staffOnly, upload.single("image"), uploadScreensaverImage);
+router.delete("/:id", staffOnly, deleteScreensaverImage);
+router.patch("/:id/order", staffOnly, updateScreensaverImageOrder);
 
 export default router;

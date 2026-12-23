@@ -1,10 +1,10 @@
 import { Router } from "express";
 import * as adminController from "../controllers/adminController.js";
-import { verifyAccessToken } from "../middlewares/jwtMiddleware.js";
+import { staffOnly } from "../middlewares/jwtMiddleware.js";
 
 const adminRouter = Router();
 
-// Retrieve dashboard statistics (Officer/Admin only, protected)
-adminRouter.get("/metrics", verifyAccessToken, adminController.getAdminDashboardMetrics);
+// Retrieve dashboard statistics (staff only)
+adminRouter.get("/metrics", staffOnly, adminController.getAdminDashboardMetrics);
 
 export default adminRouter;

@@ -1,6 +1,7 @@
 // models/User.js
 import { setMaxIdleHTTPParsers } from "http";
 import { prisma } from "../lib/db.js";
+import { normalizeRole } from "../lib/roles.js";
 import bcryptjs from "bcryptjs";
 const { genSalt, hash, compare } = bcryptjs;
 
@@ -258,7 +259,7 @@ export const updateProfile = async (userId, updates) => {
           data: residentUpdateData,
         });
       }
-    } else if (user.userRole === "officer" && user.officer && updates.officer) {
+    } else if (user.officer && updates.officer) {
       const officerUpdates = updates.officer;
       const officerUpdateData = {};
 
@@ -289,6 +290,17 @@ export const updateProfile = async (userId, updates) => {
 export const validatePassword = async (user, password) => {
   return compare(password, user.passwordHash);
 };
+
+/**
+ * Names for the public sign-in list. Nothing else about a resident may be
+ * returned here: this is readable without signing in.
+ */
+export const findSignInNames = async () =>
+  prisma.user.findMany({
+    where: { userRole: "resident", resident: { isNot: { isActive: false } } },
+    select: { id: true, userName: true },
+    orderBy: { userName: "asc" },
+  });
 
 /**
  * Get users with filtering
@@ -330,7 +342,9 @@ export const findMany = async (options = {}) => {
     let whereClause = "WHERE 1=1";
     let params = [];
     let paramIndex = 1;
-    if (role) {
+    if (role === "staff") {
+      whereClause += ` AND u."User_Role"::text <> 'resident'`;
+    } else if (role) {
       whereClause += ` AND u."User_Role"::text = $${paramIndex}`;
       params.push(role);
       paramIndex++;
@@ -514,6 +528,7 @@ export const sanitize = (user) => {
   const sanitized = { ...user };
   delete sanitized.passwordHash;
   delete sanitized.biometricHash;
+  sanitized.userRole = normalizeRole(sanitized.userRole);
 
   // Handle null values in resident data
   if (sanitized.resident) {
@@ -634,23 +649,6 @@ export const insertOfficer = async (
 
     throw new Error("Failed to create resident account");
   }
-};
-
-/**
- * Inserts developer to MWH_User table (no linking table for developer role)
- * @param {*} username
- * @param {*} hashedpassword
- */
-export const insertDeveloper = async (username, hashedPassword, userRole) => {
-  const userData = {
-    userName: username,
-    passwordHash: hashedPassword,
-    userRole: userRole,
-  };
-
-  const createdUser = await prisma.user.create({ data: userData });
-
-  return createdUser.id;
 };
 
 /**
