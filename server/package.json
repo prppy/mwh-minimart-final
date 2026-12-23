@@ -1,6 +1,10 @@
 {
   "name": "mwh-minimart-server",
   "version": "1.0.0",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=20.19.4"
+  },
   "description": "Express server for MWH Minimart application using Prisma",
   "main": "app.js",
   "scripts": {

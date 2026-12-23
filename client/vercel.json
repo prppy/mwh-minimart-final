@@ -1,5 +1,5 @@
 {
-    "buildCommand": "bash scripts/setup-ui.sh && npm run build:web",
+    "buildCommand": "bash scripts/setup-ui.sh && pnpm build:web",
     "rewrites": [
         {
             "source": "/(.*)",

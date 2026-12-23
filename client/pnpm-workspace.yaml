@@ -1,0 +1,4 @@
+# Same flat layout as npm: React Native tools expect it
+nodeLinker: hoisted
+allowBuilds:
+  unrs-resolver: true
