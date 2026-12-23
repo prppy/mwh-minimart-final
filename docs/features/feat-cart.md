@@ -17,7 +17,7 @@ Residents collect items and pay for them with points in one go.
 | CART-7 | A failed checkout is never repeated automatically, so points cannot be taken twice | Built |
 | CART-8 | After checkout, the resident sees their ticket numbers and points left | Built |
 | CART-9 | The cart tells the resident when an item is a pre-order | Built |
-| CART-10 | The cart is kept when the page is reloaded | Built |
+| CART-10 | The cart is kept when the page is reloaded, and emptied when the resident signs out | Built |
 
 ## Acceptance checks
 
@@ -27,7 +27,6 @@ Residents collect items and pay for them with points in one go.
 
 ## Missing or wrong
 
-- Signing out leaves the cart behind, so the next resident on a shared device sees it. Draft pull request 58 fixes this.
 - The limit applies to one order only. A resident can pass it by ordering again.
 
 ## Not included

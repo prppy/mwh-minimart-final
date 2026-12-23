@@ -2,10 +2,11 @@
 import express from 'express';
 const categoryRouter = express.Router();
 import * as categoryController from '../controllers/categoryController.js';
+import { staffOnly } from '../middlewares/jwtMiddleware.js';
 
 categoryRouter.get('/', categoryController.getAllCategories);
-categoryRouter.post('/', categoryController.createCategory);
-categoryRouter.put('/:id', categoryController.updateCategory);
-categoryRouter.delete('/:id', categoryController.deleteCategory);
+categoryRouter.post('/', staffOnly, categoryController.createCategory);
+categoryRouter.put('/:id', staffOnly, categoryController.updateCategory);
+categoryRouter.delete('/:id', staffOnly, categoryController.deleteCategory);
 
 export default categoryRouter;

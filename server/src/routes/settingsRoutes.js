@@ -1,7 +1,7 @@
 import express from 'express';
 import { body } from 'express-validator';
 import * as OrderController from '../controllers/orderController.js';
-import { verifyAccessToken, requireRole } from '../middlewares/jwtMiddleware.js';
+import { staffOnly } from '../middlewares/jwtMiddleware.js';
 import { MAX_TICKET_EXPIRY_DAYS } from '../models/orderModel.js';
 
 const settingsRouter = express.Router();
@@ -16,8 +16,7 @@ const settingsValidation = [
 settingsRouter.get('/', OrderController.getSettings);
 settingsRouter.put(
   '/',
-  verifyAccessToken,
-  requireRole('officer', 'admin', 'superadmin', 'developer'),
+  staffOnly,
   settingsValidation,
   OrderController.updateSettings
 );

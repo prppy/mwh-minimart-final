@@ -189,6 +189,7 @@ export const findMany = async (options = {}) => {
 /**
  * Get task by ID
  */
+// Readable without signing in, so it must not say who completed the task
 export const findById = async (id) => {
   try {
     return await prisma.task.findUnique({
@@ -205,25 +206,6 @@ export const findById = async (id) => {
           select: {
             completions: true
           }
-        },
-        completions: {
-          include: {
-            transaction: {
-              include: {
-                user: {
-                  select: {
-                    userName: true
-                  }
-                }
-              }
-            }
-          },
-          orderBy: {
-            transaction: {
-              transactionDate: 'desc'
-            }
-          },
-          take: 10 // Last 10 completions
         }
       }
     });
@@ -267,8 +249,7 @@ export const findById = async (id) => {
           taskCategoryName: task.category_name,
           taskCategoryDescription: task.category_description
         } : null,
-        _count: { completions: 0 },
-        completions: [] // Placeholder for now
+        _count: { completions: 0 }
       };
     }
 

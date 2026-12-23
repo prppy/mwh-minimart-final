@@ -43,6 +43,8 @@ class ApiService {
   private timeout: number;
   private retries: number;
   private cache: Map<string, { data: any; timestamp: number; ttl: number }>;
+  private renewSession: (() => Promise<boolean>) | null = null;
+  private renewing: Promise<boolean> | null = null;
 
   constructor(config: ApiConfig) {
     this.baseURL = config.baseURL.replace(/\/$/, ""); // Remove trailing slash
@@ -88,15 +90,11 @@ class ApiService {
       }
     }
 
-    // Build headers
-    const mergedHeaders = this.buildHeaders(headers, auth, body);
-
-    // Build request options
-    const requestOptions = this.buildRequestOptions(
-      method,
-      mergedHeaders,
-      body
-    );
+    // Build headers and request options
+    const buildOptions = () =>
+      this.buildRequestOptions(method, this.buildHeaders(headers, auth, body), body);
+    let requestOptions = buildOptions();
+    let renewed = false;
 
     // Execute request with retries
     let lastError: Error;
@@ -120,6 +118,21 @@ class ApiService {
       } catch (error: unknown) {
         if (error instanceof Error) {
           lastError = error;
+          // The access token expired: the server refused the request before
+          // doing anything, so it is safe to renew and send it once more
+          if (
+            !renewed &&
+            error instanceof ApiError &&
+            error.status === 401 &&
+            !route.includes("authentication/")
+          ) {
+            renewed = true;
+            if (await this.renewOnce()) {
+              requestOptions = buildOptions();
+              attempt--;
+              continue;
+            }
+          }
           if (attempt < retries && this.shouldRetry(error)) {
             await this.delay(Math.pow(2, attempt) * 1000); // Exponential backoff
             continue;
@@ -408,6 +421,22 @@ class ApiService {
 
   setAuthToken(token: string) {
     this.setDefaultHeader("Authorization", `Bearer ${token}`);
+  }
+
+  /** How to get a new access token; resolves false if the session can't be renewed */
+  setSessionRenewer(renew: (() => Promise<boolean>) | null) {
+    this.renewSession = renew;
+  }
+
+  // Requests that fail together share one renewal
+  private renewOnce(): Promise<boolean> {
+    if (!this.renewSession) return Promise.resolve(false);
+    if (!this.renewing) {
+      this.renewing = this.renewSession().finally(() => {
+        this.renewing = null;
+      });
+    }
+    return this.renewing;
   }
 
   setApiKey(key: string, value: string) {

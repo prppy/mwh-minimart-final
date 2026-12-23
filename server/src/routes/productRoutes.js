@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { body, param, query } from 'express-validator';
 import * as ProductController from '../controllers/productController.js';
+import { staffOnly } from '../middlewares/jwtMiddleware.js';
 
 const productRouter = Router();
 
@@ -145,8 +146,8 @@ productRouter.get('/category/:categoryId', productIdValidation, ProductControlle
 productRouter.get('/:id', productIdValidation, ProductController.getProductById);
 
 // Officer/Admin only routes
-productRouter.post('/', productValidation, ProductController.createProduct);
-productRouter.put('/:id', productIdValidation, productUpdateValidation, ProductController.updateProduct);
-productRouter.delete('/:id', productIdValidation, ProductController.deleteProduct);
+productRouter.post('/', staffOnly, productValidation, ProductController.createProduct);
+productRouter.put('/:id', staffOnly, productIdValidation, productUpdateValidation, ProductController.updateProduct);
+productRouter.delete('/:id', staffOnly, productIdValidation, ProductController.deleteProduct);
 
 export default productRouter;

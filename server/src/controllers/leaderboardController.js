@@ -67,8 +67,16 @@ export const getLeaderboardByBatch = async (req, res) => {
   }
 };
 
-// Get leaderboard by points gained this month
-export const getLeaderboardByMonth = async (req, res) => {
+// Fields the public leaderboard page shows
+const toPublicEntry = ({ rank, userName, vouchersAwarded, backgroundType, wallpaperType }) => ({
+  rank,
+  userName,
+  vouchersAwarded,
+  backgroundType,
+  wallpaperType,
+});
+
+const monthlyLeaderboard = (toEntry) => async (req, res) => {
   try {
     const {
       batchNumber,
@@ -108,7 +116,7 @@ export const getLeaderboardByMonth = async (req, res) => {
 
     res.json({
       success: true,
-      data: result
+      data: { ...result, residents: result.residents.map(toEntry) }
     });
 
   } catch (error) {
@@ -118,6 +126,12 @@ export const getLeaderboardByMonth = async (req, res) => {
     });
   }
 };
+
+// Get leaderboard by points gained this month (staff: full records)
+export const getLeaderboardByMonth = monthlyLeaderboard((resident) => resident);
+
+// The same ranking for the public page, without balances or resident details
+export const getPublicMonthlyLeaderboard = monthlyLeaderboard(toPublicEntry);
 
 // Get leaderboard by points gained this year
 export const getLeaderboardByYear = async (req, res) => {
@@ -164,17 +178,7 @@ export const getUserPosition = async (req, res) => {
     const { userId } = req.params;
     const { type = 'current' } = req.query;
 
-    // Check access permissions
     const requestedUserId = parseInt(userId);
-    const currentUserId = req.user.userId;
-    const userRole = req.user.role;
-
-    if (requestedUserId !== currentUserId && !['officer', 'admin'].includes(userRole)) {
-      return res.status(403).json({ 
-        error: { message: 'Access denied' }
-      });
-    }
-
     const result = await ResidentModel.getPosition(requestedUserId, type);
 
     res.json({

@@ -8,7 +8,7 @@ Staff take records out of the app as files for reports.
 
 | ID | Requirement | Status |
 | --- | --- | --- |
-| EXPORT-1 | Only staff can export from the app's screens | Built |
+| EXPORT-1 | Only staff can export | Built |
 | EXPORT-2 | Staff can export one resident's records | Built |
 | EXPORT-3 | Staff can export all task awards | Built |
 | EXPORT-4 | Staff can export all feedback | Built |

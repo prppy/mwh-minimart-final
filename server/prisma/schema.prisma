@@ -263,9 +263,9 @@ enum transaction_type_enum {
 enum user_role_enum {
   resident
   officer
-  developer
   admin
-  superadmin
+  developer // no longer used; treated as admin (src/lib/roles.js)
+  superadmin // no longer used; treated as admin (src/lib/roles.js)
 }
 
 enum question_type_enum {

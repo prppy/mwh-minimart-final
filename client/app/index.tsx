@@ -5,7 +5,7 @@ import { Platform } from "react-native";
 import Screensaver from "@/components/Screensaver";
 
 export default function Index() {
-  const { user, role, loading } = useAuth();
+  const { user, role, isAdmin: isStaff, loading } = useAuth();
   const isWeb = Platform.OS === "web";
   const [showScreensaver, setShowScreensaver] = useState(!isWeb);
 
@@ -30,12 +30,7 @@ export default function Index() {
     return <Redirect href="/(public)" />;
   }
 
-  if (
-    role === "admin" ||
-    role === "superadmin" ||
-    role === "officer" ||
-    role === "developer"
-  ) {
+  if (isStaff) {
     return <Redirect href="/(admin)" />;
   }
 

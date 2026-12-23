@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useAuth } from "./auth-context";
 
 export interface CartItem {
   id: number;
@@ -38,6 +39,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   const loadCart = async () => {
     try {
@@ -47,6 +49,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     } catch (error) {
       console.error("Failed to load cart:", error);
+    } finally {
+      setLoaded(true);
     }
   };
 
@@ -69,6 +73,18 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({
     saveCart();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cart]);
+
+  // The cart belongs to the signed-in person: empty it when they sign out, so
+  // the next person on a shared device starts with their own
+  const { user, loading } = useAuth();
+  const userId = user?.id ?? null;
+  const lastUserId = useRef<number | null>(null);
+  useEffect(() => {
+    if (!loaded || loading) return;
+    const switched = lastUserId.current !== null && lastUserId.current !== userId;
+    if (userId === null || switched) setCart([]);
+    lastUserId.current = userId;
+  }, [userId, loading, loaded]);
 
   const addToCart = (
     item: Omit<CartItem, "quantity">,

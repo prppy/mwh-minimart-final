@@ -8,7 +8,7 @@ Staff keep a record for each resident, who also signs in with it.
 
 | ID | Requirement | Status |
 | --- | --- | --- |
-| RESIDENT-1 | Only staff can manage resident records in the app's screens | Built |
+| RESIDENT-1 | Only staff can manage resident records | Built |
 | RESIDENT-2 | Staff can list residents and search them by name | Built |
 | RESIDENT-3 | The list shows name, serial number, admission date, status, remarks and points | Built |
 | RESIDENT-4 | Staff can add a resident with a password | Built |
@@ -23,7 +23,6 @@ Staff keep a record for each resident, who also signs in with it.
 
 ## Missing or wrong
 
-- The server accepts changes to resident records without checking who sends them. See [sign-in and access](feat-access.md).
 - A resident's password cannot be changed. The team has deferred password reset.
 - A resident cannot be deleted on screen. The server refuses if they have any history.
 - Birth date, batch number and profile picture are stored but are not on the form.

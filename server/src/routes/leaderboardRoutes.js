@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { param, query } from 'express-validator';
 import * as leaderboardController from '../controllers/leaderboardController.js';
-import { verifyAccessToken } from '../middlewares/jwtMiddleware.js';
+import { selfOrStaff, staffOnly } from '../middlewares/jwtMiddleware.js';
 
 const leaderboardRouter = Router();
 
@@ -96,32 +96,33 @@ const compareResidentsValidation = [
 ];
 
 // Routes
-leaderboardRouter.get('/', leaderboardQueryValidation, leaderboardController.getLeaderboard);
-leaderboardRouter.get('/stats', leaderboardController.getLeaderboardStats);
+leaderboardRouter.get('/', staffOnly, leaderboardQueryValidation, leaderboardController.getLeaderboard);
+leaderboardRouter.get('/stats', staffOnly, leaderboardController.getLeaderboardStats);
 
 // Dedicated period-based leaderboards for current month/year points
-leaderboardRouter.get('/current-month-points', leaderboardQueryValidation, leaderboardController.getLeaderboardByMonth);
-leaderboardRouter.get('/current-year-points', leaderboardQueryValidation, leaderboardController.getLeaderboardByYear);
+leaderboardRouter.get('/current-month-points', staffOnly, leaderboardQueryValidation, leaderboardController.getLeaderboardByMonth);
+leaderboardRouter.get('/current-year-points', staffOnly, leaderboardQueryValidation, leaderboardController.getLeaderboardByYear);
 
-leaderboardRouter.get('/month', leaderboardQueryValidation, leaderboardController.getLeaderboardByMonth);
-leaderboardRouter.get('/year', leaderboardQueryValidation, leaderboardController.getLeaderboardByYear);
+// Public: the leaderboard page. Returns only what the page shows.
+leaderboardRouter.get('/month', leaderboardQueryValidation, leaderboardController.getPublicMonthlyLeaderboard);
+leaderboardRouter.get('/year', staffOnly, leaderboardQueryValidation, leaderboardController.getLeaderboardByYear);
 
 // Batch-specific routes
-leaderboardRouter.get('/batch/:batchNumber', batchNumberValidation.concat(batchQueryValidation), leaderboardController.getLeaderboardByBatch);
-leaderboardRouter.get('/batch/:batchNumber/stats', batchNumberValidation.concat(periodValidation), leaderboardController.getBatchStatistics);
+leaderboardRouter.get('/batch/:batchNumber', staffOnly, batchNumberValidation.concat(batchQueryValidation), leaderboardController.getLeaderboardByBatch);
+leaderboardRouter.get('/batch/:batchNumber/stats', staffOnly, batchNumberValidation.concat(periodValidation), leaderboardController.getBatchStatistics);
 
 // Dedicated batch + period combinations
-leaderboardRouter.get('/batch/:batchNumber/current-month-points', batchNumberValidation.concat(leaderboardQueryValidation), leaderboardController.getLeaderboardByMonth);
-leaderboardRouter.get('/batch/:batchNumber/current-year-points', batchNumberValidation.concat(leaderboardQueryValidation), leaderboardController.getLeaderboardByYear);
+leaderboardRouter.get('/batch/:batchNumber/current-month-points', staffOnly, batchNumberValidation.concat(leaderboardQueryValidation), leaderboardController.getLeaderboardByMonth);
+leaderboardRouter.get('/batch/:batchNumber/current-year-points', staffOnly, batchNumberValidation.concat(leaderboardQueryValidation), leaderboardController.getLeaderboardByYear);
 
-// Protected routes (require authentication)
-leaderboardRouter.get('/user/:userId/position', verifyAccessToken, userIdValidation, leaderboardController.getUserPosition);
-leaderboardRouter.get('/user/:userId/profile', verifyAccessToken, userIdValidation, leaderboardController.getResidentProfile);
+// A resident's own standing, or any resident's for staff
+leaderboardRouter.get('/user/:userId/position', selfOrStaff('userId'), userIdValidation, leaderboardController.getUserPosition);
+leaderboardRouter.get('/user/:userId/profile', selfOrStaff('userId'), userIdValidation, leaderboardController.getResidentProfile);
 
 // Additional enhanced routes
-leaderboardRouter.get('/compare', compareResidentsValidation, leaderboardController.compareResidents);
-leaderboardRouter.get('/recent-changes', recentChangesValidation, leaderboardController.getRecentChanges);
+leaderboardRouter.get('/compare', staffOnly, compareResidentsValidation, leaderboardController.compareResidents);
+leaderboardRouter.get('/recent-changes', staffOnly, recentChangesValidation, leaderboardController.getRecentChanges);
 
-leaderboardRouter.get('/top-performers', leaderboardController.getTopPerformers);
+leaderboardRouter.get('/top-performers', staffOnly, leaderboardController.getTopPerformers);
 
 export default leaderboardRouter;

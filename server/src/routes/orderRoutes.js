@@ -1,12 +1,10 @@
 import express from 'express';
 import { body, param, query } from 'express-validator';
 import * as OrderController from '../controllers/orderController.js';
-import { verifyAccessToken, requireRole } from '../middlewares/jwtMiddleware.js';
+import { staffOnly, verifyAccessToken } from '../middlewares/jwtMiddleware.js';
 import { ACTIVE_STATUSES, HISTORY_STATUSES } from '../models/orderModel.js';
 
 const orderRouter = express.Router();
-
-const staffOnly = [verifyAccessToken, requireRole('officer', 'admin', 'superadmin', 'developer')];
 
 const limitValidation = query('limit')
   .optional()
