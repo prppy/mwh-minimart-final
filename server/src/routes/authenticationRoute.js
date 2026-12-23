@@ -9,38 +9,30 @@ import * as authenticationController from "../controllers/authenticationControll
 import * as argonMiddleware from "../middlewares/argonMiddleware.js";
 import * as jwtMiddleware from "../middlewares/jwtMiddleware.js";
 
-// register resident
-router.post("/register/resident", 
-    // authenticationController.checkUserExists, 
-    argonMiddleware.generateHashedPassword, 
-    authenticationController.createResident, 
-    jwtMiddleware.generateAccessToken, 
-    jwtMiddleware.generateRefreshToken, 
-    authenticationController.sendAuthResponse
+// register resident (staff only)
+router.post("/register/resident",
+    jwtMiddleware.staffOnly,
+    // authenticationController.checkUserExists,
+    argonMiddleware.generateHashedPassword,
+    authenticationController.createResident,
+    authenticationController.sendRegistered
 );
 
-// register officer (staff only)
+// register officer (admin only)
 router.post("/register/officer",
-    jwtMiddleware.verifyAccessToken,
-    jwtMiddleware.requireRole("admin", "superadmin", "developer"),
+    jwtMiddleware.adminOnly,
     // authenticationController.checkUserExists,
-    argonMiddleware.generateHashedPassword, 
-    authenticationController.createOfficer, 
-    jwtMiddleware.generateAccessToken, 
-    jwtMiddleware.generateRefreshToken, 
-    authenticationController.sendAuthResponse
+    argonMiddleware.generateHashedPassword,
+    authenticationController.createStaff("officer"),
+    authenticationController.sendRegistered
 );
 
-// register developer (staff only)
-router.post("/register/developer",
-    jwtMiddleware.verifyAccessToken,
-    jwtMiddleware.requireRole("admin", "superadmin", "developer"),
-    // authenticationController.checkUserExists,
-    argonMiddleware.generateHashedPassword, 
-    authenticationController.createDeveloper, 
-    jwtMiddleware.generateAccessToken, 
-    jwtMiddleware.generateRefreshToken, 
-    authenticationController.sendAuthResponse
+// register admin (admin only)
+router.post("/register/admin",
+    jwtMiddleware.adminOnly,
+    argonMiddleware.generateHashedPassword,
+    authenticationController.createStaff("admin"),
+    authenticationController.sendRegistered
 );
 
 // login resident

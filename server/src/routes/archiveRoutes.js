@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { param, query, body } from 'express-validator';
 import * as archiveController from '../controllers/archiveController.js';
+import { staffOnly } from '../middlewares/jwtMiddleware.js';
 
 const archiveRouter = Router();
 
@@ -40,30 +41,30 @@ const archiveInactiveValidation = [
 
 // Routes
 archiveRouter.post(
-  '/archive-inactive',
+  '/archive-inactive', staffOnly,
   archiveInactiveValidation,
   archiveController.archiveInactiveResidents
 );
 
 archiveRouter.get(
-  '/archived',
+  '/archived', staffOnly,
   archiveQueryValidation,
   archiveController.getArchivedResidents
 );
 
 archiveRouter.post(
-  '/unarchive/:userId',
+  '/unarchive/:userId', staffOnly,
   userIdValidation,
   archiveController.unarchiveResident
 );
 
 archiveRouter.get(
-  '/stats',
+  '/stats', staffOnly,
   archiveController.getArchiveStats
 );
 
 archiveRouter.post(
-  '/update-activity/:userId',
+  '/update-activity/:userId', staffOnly,
   userIdValidation,
   archiveController.updateResidentActivity
 );

@@ -102,7 +102,7 @@ const UserManagementPage: React.FC = () => {
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
-      const backendRole = selectedRole === "residents" ? "resident" : "officer";
+      const backendRole = selectedRole === "residents" ? "resident" : "staff";
       const res = await api.get(
         `/users?role=${backendRole}&limit=${itemsPerPage}&offset=${
           page * itemsPerPage

@@ -52,6 +52,19 @@ The author is responsible for what their assistant writes. The assistant must:
 
 A small change skips the spec step. It still needs a reviewer before it is merged.
 
+## Packages
+
+Use pnpm, not npm, in both `client/` and `server/`.
+
+| Instead of | Use |
+| --- | --- |
+| `npm install` | `pnpm install` |
+| `npm install <package>` | `pnpm add <package>` |
+| `npm run <script>` | `pnpm <script>` |
+| `npx <tool>` | `pnpm exec <tool>` if it is installed in the project, otherwise `pnpm dlx <tool>` |
+
+Commit `pnpm-lock.yaml`, not `package-lock.json`.
+
 ## Branches
 
 Format: `<type>/<ticket>-<description>`, for example `feature/61-show-recent-transactions`.

@@ -7,15 +7,14 @@ Statuses:
 - **Built:** the main job works. Smaller gaps are in the spec.
 - **Partly built:** something people would need is not there yet.
 - **Needs fixes:** the screens exist, but something gives a wrong result.
-- **Awaiting review:** built on a branch, not on `main`.
 - **Not built:** nothing usable exists.
 
 This map and the specs describe `main` on 24 December 2026. They come from reading the code, so not every case was tested.
 
 | Feature | Status | Main gap | Spec |
 | --- | --- | --- | --- |
-| Sign-in and access | Awaiting review | The fix is in draft pull request 58 | [`feat-access`](features/feat-access.md) |
-| Cart and checkout | Needs fixes | The cart stays for the next resident. Fixed in draft pull request 58 | [`feat-cart`](features/feat-cart.md) |
+| Sign-in and access | Built | A lost device cannot be signed out from elsewhere | [`feat-access`](features/feat-access.md) |
+| Cart and checkout | Built | The limit per item applies to one order only | [`feat-cart`](features/feat-cart.md) |
 | Spin & Win | Needs fixes | Only the first 50 residents can take part, and a winner can be charged twice or mixed up with someone of the same name | [`feat-spin-and-win`](features/feat-spin-and-win.md) |
 | Screensaver | Needs fixes | Photos cannot be deleted from the website | [`feat-screensaver`](features/feat-screensaver.md) |
 | Resident profile | Needs fixes | Shows points ever earned instead of points left. Recent Transactions is empty | [`feat-profile`](features/feat-profile.md) |

@@ -50,7 +50,7 @@ Then scan the QR code with Expo Go, or press `i` for iOS simulator / `a` for And
 Create `client/.env` with:
 
 ```env
-BACKEND_URL=http://localhost:3000
+EXPO_PUBLIC_BACKEND_URL=http://localhost:3000/api
 ```
 
 ---
@@ -72,9 +72,22 @@ npx prisma migrate deploy
 cd server
 npm run dev       # development (auto-restarts on change)
 npm start         # production
+pnpm test         # access rules
 ```
 
 The server runs on port `3000` by default.
+
+Some access tests need real records and are skipped unless you name a throwaway database on your own computer. They change its data, so never use a real one:
+
+```bash
+export TEST_DATABASE_URL=postgresql://user:password@localhost:5432/minimart_test
+DATABASE_URL=$TEST_DATABASE_URL DIRECT_URL=$TEST_DATABASE_URL pnpm exec prisma db push
+pnpm test
+```
+
+### Locking the database
+
+After creating the tables, or adding one, run `server/migrations/lock_database.sql` so that only the server can reach them. It works on Supabase and on any other Postgres server.
 
 ### Environment variables
 

@@ -10,7 +10,7 @@ Residents are encouraged by seeing who completed the most tasks this month.
 | --- | --- | --- |
 | LEADERBOARD-1 | Anyone can see the five residents with the most completed tasks this month | Built |
 | LEADERBOARD-2 | Each place shows the resident's name, number of tasks, and chosen colour and theme | Built |
-| LEADERBOARD-3 | The leaderboard updates by itself | Built |
+| LEADERBOARD-3 | The leaderboard updates within 30 seconds | Built |
 
 ## Acceptance checks
 
@@ -32,4 +32,4 @@ Residents are encouraged by seeing who completed the most tasks this month.
 
 ## Open questions
 
-- May visitors see residents' names? This is also open in [sign-in and access](feat-access.md).
+None. People who have not signed in may see residents' names, as set out in [sign-in and access](feat-access.md).

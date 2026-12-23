@@ -1,9 +1,26 @@
 import { validationResult } from "express-validator";
 import * as userModel from "../models/userModel.js";
+import { isAdmin, isStaff } from "../lib/roles.js";
+
+// What residents may change about themselves (the profile page's style pickers)
+const RESIDENT_EDITABLE_FIELDS = ["wallpaperType", "backgroundType"];
+
+/** Officers manage residents; only admins may change another staff account */
+const canManage = (actor, target) =>
+  isAdmin(actor.role) || target.userRole === "resident" || target.id === actor.userId;
 
 // Get all users with filtering
 export const getAllUsers = async (req, res) => {
   try {
+    // Visitors get names only, for the sign-in list
+    if (!req.user) {
+      const users = await userModel.findSignInNames();
+      return res.json({ success: true, data: { users } });
+    }
+    if (!isStaff(req.user.role)) {
+      return res.status(403).json({ message: "Insufficient permissions" });
+    }
+
     const { role, batchNumber, limit, offset, search, sortBy, sortOrder, includeProfilePicture } =
       req.query;
 
@@ -44,7 +61,7 @@ export const readUsersByRole = async (req, res) => {
     const { includeProfilePicture = "true" } = req.query; // Allow excluding profile pictures for performance
     console.log(role);
 
-    if (role !== "developer" && role !== "resident" && role !== "officer") {
+    if (role !== "resident" && role !== "officer" && role !== "admin") {
       return res.status(400).json({
         message: "Please use a valid user role",
       });
@@ -146,7 +163,24 @@ export const updateUser = async (req, res) => {
     }
 
     const { id } = req.params;
-    const updates = req.body;
+    let updates = req.body;
+
+    if (!isStaff(req.user.role)) {
+      const requested = updates.resident ?? {};
+      updates = {
+        resident: Object.fromEntries(
+          RESIDENT_EDITABLE_FIELDS.filter((field) => field in requested).map((field) => [
+            field,
+            requested[field],
+          ])
+        ),
+      };
+    } else {
+      const target = await userModel.findById(parseInt(id));
+      if (target && !canManage(req.user, target)) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+    }
 
     const updatedUser = await userModel.updateProfile(parseInt(id), updates);
 
@@ -173,6 +207,11 @@ export const updateUser = async (req, res) => {
 export const deleteUser = async (req, res) => {
   try {
     const { id } = req.params;
+
+    const target = await userModel.findById(parseInt(id));
+    if (target && !canManage(req.user, target)) {
+      return res.status(403).json({ message: "Insufficient permissions" });
+    }
 
     await userModel.softDelete(parseInt(id));
 

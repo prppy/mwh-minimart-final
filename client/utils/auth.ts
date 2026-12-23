@@ -4,7 +4,7 @@ import api from "./api";
 interface User {
   id: number;
   userName: string;
-  userRole: "resident" | "officer" | "developer" | "admin" | "superadmin";
+  userRole: "resident" | "officer" | "admin";
 }
 
 interface LoginResponse {
@@ -25,13 +25,22 @@ interface OfficerLoginRequest {
 interface AuthResponse {
   message: string;
   accessToken?: string;
-  refreshToken?: any;
+  refreshToken?: string;
   user: User;
   // Add other response properties as needed
 }
 
 // API Functions
 export const authAPI = {
+  /** Exchange the refresh token for a new access token */
+  refresh: async (refreshToken: string): Promise<string> => {
+    const response = await api.post<{ accessToken: string }>(
+      "/authentication/refresh",
+      { refreshToken }
+    );
+    return response.data.accessToken;
+  },
+
   /**
    * Fetch users by role
    * @param role - The role to filter users by (e.g., 'resident')

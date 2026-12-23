@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node src/app.js",
     "dev": "nodemon src/app.js",
+    "test": "node --test",
     "setup": "node scripts/setup.js"
   },
   "type": "module",

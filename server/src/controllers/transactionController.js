@@ -1,6 +1,7 @@
 import { validationResult } from 'express-validator';
 import * as TransactionModel from '../models/transactionModel.js';
 import { updateResidentActivity } from '../models/archiveModel.js';
+import { isStaff } from '../lib/roles.js';
 
 /**
  * Get user's transaction history
@@ -19,27 +20,6 @@ export const getUserTransactions = async (req, res) => {
 
     const { userId } = req.params;
     const { limit = 20, offset = 0 } = req.query;
-
-    // // Check if user is authenticated
-    // if (!req.user) {
-    //   return res.status(401).json({ 
-    //     error: { message: 'Authentication required' }
-    //   });
-    // }
-
-    // // Check access permissions
-    // const requestedUserId = parseInt(userId);
-    // const currentUserId = req.user.userId;
-    // const userRole = req.user.role || req.user.userRole; // Handle different property names
-
-    // // Allow access if:
-    // // 1. User is requesting their own data
-    // // 2. User is an officer or admin
-    // if (requestedUserId !== currentUserId && !['officer', 'admin'].includes(userRole)) {
-    //   return res.status(403).json({ 
-    //     error: { message: 'Access denied' }
-    //   });
-    // }
 
     const requestedUserId = parseInt(userId);
     const result = await TransactionModel.findByUserId(requestedUserId, {
@@ -72,15 +52,10 @@ export const createRedemption = async (req, res) => {
       });
     }
 
-    // // Check authentication
-    // if (!req.user) {
-    //   return res.status(401).json({ 
-    //     error: { message: 'Authentication required' }
-    //   });
-    // }
-
     const { userId, products, officerId = 1 } = req.body; // Default officerId for testing
-    // const officerId = req.user.userId;
+    if (!isStaff(req.user.role) && Number(userId) !== Number(req.user.userId)) {
+      return res.status(403).json({ message: "Insufficient permissions" });
+    }
 
     const result = await TransactionModel.createRedemption({
       userId: parseInt(userId),

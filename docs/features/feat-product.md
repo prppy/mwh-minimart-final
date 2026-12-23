@@ -12,7 +12,7 @@ Everyone can see what the minimart offers, and staff keep it up to date.
 | PRODUCT-2 | On larger screens, items can be sorted by points, newest or most redeemed | Built |
 | PRODUCT-3 | Sizes of the same product share one card | Built |
 | PRODUCT-4 | Signed-in residents see their balance on the catalogue | Built |
-| PRODUCT-5 | The catalogue updates by itself and announces new items, restocks and deals | Built |
+| PRODUCT-5 | The catalogue updates within a minute and announces new items, restocks and deals | Built |
 | PRODUCT-6 | Unavailable products are hidden from everyone except staff | Built |
 | PRODUCT-7 | Staff can add and edit a product: name, description, image, category, type, points, sizes and a limit of 1 to 10 per order | Built |
 | PRODUCT-8 | Staff can mark a product out of stock, and residents can then pre-order it | Built |

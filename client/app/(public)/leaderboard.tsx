@@ -1,8 +1,8 @@
-import { useEffect, useState, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { ScrollView } from "react-native";
+import { useFocusEffect } from "expo-router";
 
 import api from "@/utils/api";
-import { supabase } from "@/utils/supabase";
 import { Performer } from "@/utils/types";
 
 import EmptyAlert from "@/components/custom-empty-alert";
@@ -14,6 +14,7 @@ import { Heading } from "@/components/ui/heading";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 
+const AUTO_REFRESH_MS = 30 * 1000;
 const currentMonth = new Date().getMonth();
 
 const LeaderboardPage: React.FC = () => {
@@ -22,7 +23,6 @@ const LeaderboardPage: React.FC = () => {
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
   const fetchLeaderboard = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await api.get("/leaderboard/month", {
         params: { period: "month", month: currentMonth + 1, limit: 5 },
@@ -32,41 +32,21 @@ const LeaderboardPage: React.FC = () => {
         setLastUpdated(new Date());
       }
     } catch (err) {
+      // Keep showing the last ranking; the next refresh tries again
       console.error("Leaderboard fetch error:", err);
-      setPerformers([]);
     } finally {
       setLoading(false);
     }
   }, []);
 
-  // Initial fetch
-  useEffect(() => {
-    fetchLeaderboard();
-  }, [fetchLeaderboard]);
-
-  // Subscribe to Supabase Realtime for live leaderboard updates
-  useEffect(() => {
-    const channelId = `leaderboard-realtime-${Math.random().toString(36).substring(2, 11)}`;
-    const channel = supabase
-      .channel(channelId)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "MWH_Transaction",
-        },
-        (_payload) => {
-          console.log("Realtime: new transaction detected, refreshing leaderboard");
-          fetchLeaderboard();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [fetchLeaderboard]);
+  // Refresh when the page is opened, and every 30 s while it is visible
+  useFocusEffect(
+    useCallback(() => {
+      fetchLeaderboard();
+      const timer = setInterval(fetchLeaderboard, AUTO_REFRESH_MS);
+      return () => clearInterval(timer);
+    }, [fetchLeaderboard])
+  );
 
   const formattedDate = lastUpdated.toLocaleDateString("en-SG", {
     day: "numeric",

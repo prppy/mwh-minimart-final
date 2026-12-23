@@ -1,5 +1,5 @@
-import { useEffect, useState, useMemo, useRef } from "react";
-import { useRouter, useNavigation } from "expo-router";
+import { useCallback, useEffect, useState, useMemo, useRef } from "react";
+import { useFocusEffect, useRouter, useNavigation } from "expo-router";
 import { ShoppingCart, Plus, Minus, SlidersHorizontal, X } from "lucide-react-native";
 import { Pressable, useWindowDimensions, View, Animated, ScrollView, Modal } from "react-native";
 
@@ -7,7 +7,6 @@ import api from "@/utils/api";
 import { Category, Product } from "@/utils/types";
 import { useCart } from "@/contexts/cart-context";
 import { useAuth } from "@/contexts/auth-context";
-import { supabase } from "@/utils/supabase";
 
 import Checkbox from "@/components/custom-checkbox";
 import SearchableGrid, { GridItemData } from "@/components/custom-searchable-grid";
@@ -22,6 +21,7 @@ import { VStack } from "@/components/ui/vstack";
 import { Button, ButtonText, ButtonIcon } from "@/components/button";
 
 const MOBILE_BREAKPOINT = 768;
+const AUTO_REFRESH_MS = 60 * 1000;
 
 const CataloguePage: React.FC = () => {
   const { width } = useWindowDimensions();
@@ -90,7 +90,25 @@ const CataloguePage: React.FC = () => {
     return !isShowcase(product);
   };
 
-  const fetchData = async (isInitial = false) => {
+  // The last products loaded, to spot what changed. Null until the first load.
+  const lastProducts = useRef<Product[] | null>(null);
+
+  const announceChanges = (before: Product[], after: Product[]) => {
+    const previous = new Map(before.map((product) => [product.id, product]));
+    for (const product of after) {
+      const old = previous.get(product.id);
+      if (!old) {
+        if (product.productName) setNewestItemName(product.productName);
+        setShowNewBanner(true);
+        continue;
+      }
+      if (product.available && !old.available) setShowRestockedBanner(true);
+      if (product.categoryId !== old.categoryId) setShowDealsBanner(true);
+    }
+  };
+
+  const fetchData = useCallback(async () => {
+    const isInitial = lastProducts.current === null;
     try {
       if (isInitial) setLoading(true);
       const [categoriesRes, productsRes] = await Promise.all([
@@ -113,70 +131,25 @@ const CataloguePage: React.FC = () => {
         console.warn("Unexpected response:", productsRes.data);
       }
 
+      if (lastProducts.current) announceChanges(lastProducts.current, fetchedProducts);
+      lastProducts.current = fetchedProducts;
       setProducts(fetchedProducts);
     } catch (error) {
       console.error("Error fetching data:", error);
     } finally {
       if (isInitial) setLoading(false);
     }
-  };
+  }, []);
 
-  useEffect(() => {
-    fetchData(true);
-
-    const unsubscribe = navigation.addListener("focus", () => {
-      fetchData(false);
-    });
-
-    // Supabase Realtime Subscription for MWH_Product
-    const channelId = `catalogue-realtime-${Math.random().toString(36).substring(2, 11)}`;
-    const channel = supabase
-      .channel(channelId)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "MWH_Product" },
-        (payload) => {
-          console.log("Realtime product update received:", payload);
-          // Refetch to sync complete details (including category, types relations)
-          fetchData(false);
-
-          // Reactivate banners dynamically depending on the event type
-          if (payload.eventType === "INSERT") {
-            const newRow = payload.new as any;
-            const prodName = newRow.Product_Name ?? newRow.productName;
-            if (prodName) {
-              setNewestItemName(prodName);
-            }
-            setShowNewBanner(true);
-          } else if (payload.eventType === "UPDATE") {
-            const oldRow = payload.old as any;
-            const newRow = payload.new as any;
-
-            const isNewAvailable = newRow.Available ?? newRow.available;
-            const isOldAvailable = oldRow ? (oldRow.Available ?? oldRow.available) : undefined;
-
-            if (isNewAvailable && !isOldAvailable) {
-              setShowRestockedBanner(true);
-            }
-
-            const newCatId = newRow.Category_ID ?? newRow.categoryId;
-            const oldCatId = oldRow ? (oldRow.Category_ID ?? oldRow.categoryId) : undefined;
-            if (newCatId !== oldCatId) {
-              setShowDealsBanner(true);
-            }
-          }
-        }
-      )
-      .subscribe((status) => {
-        console.log("Supabase Realtime subscription status:", status);
-      });
-
-    return () => {
-      unsubscribe();
-      console.log("Cleaning up Supabase Realtime channel...");
-      supabase.removeChannel(channel);
-    };
-  }, [navigation]);
+  // Load when the page is opened, and again every minute while it is visible so
+  // people see new and restocked items without reloading
+  useFocusEffect(
+    useCallback(() => {
+      fetchData();
+      const timer = setInterval(fetchData, AUTO_REFRESH_MS);
+      return () => clearInterval(timer);
+    }, [fetchData])
+  );
 
   useEffect(() => {
     if (showNewBanner) {
