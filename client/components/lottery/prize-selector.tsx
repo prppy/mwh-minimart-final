@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/icon";
 import { Pressable } from "@/components/ui/pressable";
 import { Input, InputField, InputIcon, InputSlot } from "@/components/ui/input";
 import { Image as UiImage } from "@/components/ui/image";
+import { resolveImageUrl } from "@/utils/images";
 import { Product } from "@/utils/types";
 
 const MOBILE_BREAKPOINT = 768;
@@ -153,7 +154,7 @@ const PrizeSelector: React.FC<PrizeSelectorProps> = ({
                     </View>
                   )}
                   <UiImage
-                    source={product.imageUrl}
+                    source={resolveImageUrl(product.imageUrl)}
                     alt={product.productName}
                     style={{ width: "100%", height: isMobile ? 100 : 110 }}
                     resizeMode="cover"

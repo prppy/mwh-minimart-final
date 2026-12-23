@@ -4,6 +4,7 @@ import { ShoppingCart, Plus, Minus, SlidersHorizontal, X } from "lucide-react-na
 import { Pressable, useWindowDimensions, View, Animated, ScrollView, Modal } from "react-native";
 
 import api from "@/utils/api";
+import { resolveImageUrl } from "@/utils/images";
 import { Category, Product } from "@/utils/types";
 import { useCart } from "@/contexts/cart-context";
 import { useAuth } from "@/contexts/auth-context";
@@ -241,7 +242,7 @@ const CataloguePage: React.FC = () => {
           id: product.id,
           name: product.productName,
           points: product.points,
-          image: product.imageUrl,
+          image: resolveImageUrl(product.imageUrl),
           redemptionCount: product.redemptionCount || 0,
           maxPerOrder: product.maxPerOrder,
           isPreorder: product.isPreorder,
@@ -267,7 +268,7 @@ const CataloguePage: React.FC = () => {
         id: cheapest.id,
         name: item.name,
         points: cheapest.points,
-        image: tiers.find((t) => t.imageUrl)?.imageUrl || "",
+        image: resolveImageUrl(tiers.find((t) => t.imageUrl)?.imageUrl),
         redemptionCount: tiers.reduce((sum, t) => sum + (t.redemptionCount || 0), 0),
         maxPerOrder: cheapest.maxPerOrder,
         isPreorder: cheapest.isPreorder,

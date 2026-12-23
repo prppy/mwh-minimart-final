@@ -9,6 +9,7 @@ interface DiscardDialogueProps {
   onDiscard: () => void;
   heading: string;
   message: string;
+  confirmLabel?: string;
 }
 
 const DiscardDialogue: React.FC<DiscardDialogueProps> = ({
@@ -17,6 +18,7 @@ const DiscardDialogue: React.FC<DiscardDialogueProps> = ({
   onDiscard,
   heading,
   message,
+  confirmLabel = "Discard",
 }) => {
   return (
     <alert.AlertDialog isOpen={isOpen} onClose={onClose} size="sm">
@@ -40,7 +42,7 @@ const DiscardDialogue: React.FC<DiscardDialogueProps> = ({
             <ButtonText>Cancel</ButtonText>
           </Button>
           <Button action="negative" size="sm" onPress={onDiscard}>
-            <ButtonText>Discard</ButtonText>
+            <ButtonText>{confirmLabel}</ButtonText>
           </Button>
         </alert.AlertDialogFooter>
       </alert.AlertDialogContent>
