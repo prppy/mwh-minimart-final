@@ -22,6 +22,7 @@ Everyone can see what the minimart offers, and staff keep it up to date.
 
 - Given a visitor, when a product is unavailable, then they do not see it.
 - Given a product marked out of stock, when a resident opens it, then they can pre-order it.
+- Given staff upload a picture for a product, when someone opens the catalogue on another device, then they see it.
 - Given a product with past redemptions, when staff delete it, then it leaves the catalogue and past orders still show it.
 
 ## Missing or wrong
@@ -31,7 +32,8 @@ Everyone can see what the minimart offers, and staff keep it up to date.
 - There is no screen to manage product categories, although the server supports it.
 - There is no stock count. Out of stock is set by hand.
 - A custom display order is saved only on the device where it was made.
-- An image picked from a device is not uploaded. On the website, only a temporary link to it is saved, so nobody else sees the picture. The iOS and Android apps probably have the same problem, but were not tested.
+- Uploading a picture was not tested in the iOS and Android apps.
+- A replaced picture stays on the server.
 - Sort buttons are hidden on phones.
 
 ## Not included

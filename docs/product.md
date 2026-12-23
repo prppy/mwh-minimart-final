@@ -16,7 +16,7 @@ This map and the specs describe `main` on 24 December 2026. They come from readi
 | Sign-in and access | Built | A lost device cannot be signed out from elsewhere | [`feat-access`](features/feat-access.md) |
 | Cart and checkout | Built | The limit per item applies to one order only | [`feat-cart`](features/feat-cart.md) |
 | Spin & Win | Needs fixes | Only the first 50 residents can take part, and a winner can be charged twice or mixed up with someone of the same name | [`feat-spin-and-win`](features/feat-spin-and-win.md) |
-| Screensaver | Needs fixes | Photos cannot be deleted from the website | [`feat-screensaver`](features/feat-screensaver.md) |
+| Screensaver | Built | Photos cannot be put in a different order | [`feat-screensaver`](features/feat-screensaver.md) |
 | Resident profile | Needs fixes | Shows points ever earned instead of points left. Recent Transactions is empty | [`feat-profile`](features/feat-profile.md) |
 | Exports | Needs fixes | Points use today's values, and early-morning dates show the day before | [`feat-export`](features/feat-export.md) |
 | Archiving | Needs fixes | Setting a resident back to Active is reversed within the hour. The schedule is to be discussed | [`feat-archive`](features/feat-archive.md) |

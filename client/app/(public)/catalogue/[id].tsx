@@ -6,7 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import * as lucideReactNative from "lucide-react-native";
 
 import api, { ApiError } from "@/utils/api";
-import { pickImage } from "@/utils/hooks";
+import { pickAndUploadImage, resolveImageUrl } from "@/utils/images";
 import { Category, Product } from "@/utils/types";
 import { useAuth } from "@/contexts/auth-context";
 
@@ -67,6 +67,7 @@ const ProductDetailPage: React.FC = () => {
   const [groupProducts, setGroupProducts] = useState<Product[]>([]);
   const [sizes, setSizes] = useState<SizeRow[]>([]);
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [editing, setEditing] = useState(false);
   const [showSaveDialog, setShowSaveDialog] = useState(false);
@@ -181,8 +182,20 @@ const ProductDetailPage: React.FC = () => {
       { key: newRowKey(), label: "", points: "", outOfStock: false },
     ]);
 
+  const handlePickImage = async () => {
+    setUploadingImage(true);
+    try {
+      const imageUrl = await pickAndUploadImage();
+      if (imageUrl) setTempProduct((p) => ({ ...p!, imageUrl }));
+    } catch (err) {
+      showError("Upload failed", err instanceof Error ? err.message : "Please try again.");
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
   const handleSave = async () => {
-    if (!tempProduct || !product || saving) return;
+    if (!tempProduct || !product || saving || uploadingImage) return;
 
     const name = tempProduct.productName.trim();
     const rows = sizes.map((row) => ({ ...row, label: row.label.trim() }));
@@ -327,7 +340,7 @@ const ProductDetailPage: React.FC = () => {
           <>
             {tempProduct?.imageUrl ? (
               <Image
-                source={tempProduct.imageUrl}
+                source={resolveImageUrl(tempProduct.imageUrl)}
                 alt={tempProduct.productName}
                 className="w-full h-64 rounded-lg"
                 resizeMode="contain"
@@ -338,20 +351,21 @@ const ProductDetailPage: React.FC = () => {
             <Button
               className="mt-3 bg-indigoscale-700 border border-indigoscale-900"
               size="sm"
-              onPress={() =>
-                pickImage((uri) =>
-                  setTempProduct((p) => ({ ...p!, imageUrl: uri })),
-                )
-              }
+              disabled={uploadingImage}
+              onPress={handlePickImage}
             >
               <ButtonText>
-                {tempProduct?.imageUrl ? "Change Image" : "Upload Image"}
+                {uploadingImage
+                  ? "Uploading..."
+                  : tempProduct?.imageUrl
+                    ? "Change Image"
+                    : "Upload Image"}
               </ButtonText>
             </Button>
           </>
         ) : (
           <Image
-            source={product.imageUrl}
+            source={resolveImageUrl(product.imageUrl)}
             alt={product.productName}
             className={`w-full ${isMobile ? "h-64" : "h-96"} rounded-lg`}
             resizeMode="contain"

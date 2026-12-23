@@ -14,6 +14,8 @@ import { VStack } from "@/components/ui/vstack";
 import { HStack } from "@/components/ui/hstack";
 import { Card } from "@/components/ui/card";
 import { Plus, Trash2, Eye } from "lucide-react-native";
+import DiscardDialogue from "@/components/dialogue/custom-discard-dialogue";
+import ErrorDialogue from "@/components/dialogue/custom-error-dialogue";
 import api from "@/utils/api";
 import * as ImagePicker from "expo-image-picker";
 
@@ -31,6 +33,12 @@ export default function ScreensaverManager() {
   const [images, setImages] = useState<ScreensaverImage[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  // React Native's Alert does nothing on the website, so messages use a dialog
+  const [message, setMessage] = useState({ open: false, heading: "", text: "" });
+
+  const showMessage = (heading: string, text: string) =>
+    setMessage({ open: true, heading, text });
 
   useEffect(() => {
     fetchImages();
@@ -42,7 +50,7 @@ export default function ScreensaverManager() {
       const response = await api.get("/screensaver-images");
       setImages(response.data);
     } catch (error: any) {
-      Alert.alert("Error", "Failed to fetch screensaver images");
+      showMessage("Error", "Failed to fetch screensaver images");
       console.error(error);
     } finally {
       setLoading(false);
@@ -76,7 +84,7 @@ export default function ScreensaverManager() {
       }
     } catch (error) {
       console.error("Error picking image:", error);
-      Alert.alert("Error", "Failed to pick image");
+      showMessage("Error", "Failed to pick image");
     }
   };
 
@@ -107,7 +115,7 @@ export default function ScreensaverManager() {
         },
       });
 
-      Alert.alert("Success", "Image uploaded successfully");
+      showMessage("Image added", "It will show in the screensaver.");
       await fetchImages();
     } catch (error: any) {
       console.error("Upload error:", error);
@@ -123,35 +131,23 @@ export default function ScreensaverManager() {
           [{ text: "OK" }]
         );
       } else {
-        Alert.alert("Error", error.message || "Failed to upload image");
+        showMessage("Upload failed", error.message || "Failed to upload image");
       }
     } finally {
       setUploading(false);
     }
   };
 
-  const handleDeleteImage = async (id: number) => {
-    Alert.alert(
-      "Delete Image",
-      "Are you sure you want to delete this screensaver image?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await api.delete(`/screensaver-images/${id}`);
-              Alert.alert("Success", "Image deleted successfully");
-              await fetchImages();
-            } catch (error: any) {
-              Alert.alert("Error", "Failed to delete image");
-              console.error(error);
-            }
-          },
-        },
-      ]
-    );
+  const handleDeleteImage = async () => {
+    const id = deletingId;
+    setDeletingId(null);
+    try {
+      await api.delete(`/screensaver-images/${id}`);
+      await fetchImages();
+    } catch (error) {
+      showMessage("Delete failed", "The image could not be deleted. Please try again.");
+      console.error(error);
+    }
   };
 
   const handlePreview = (imageUrl: string) => {
@@ -169,6 +165,20 @@ export default function ScreensaverManager() {
 
   return (
     <ScrollView className="flex-1 bg-gray-50">
+      <DiscardDialogue
+        isOpen={deletingId !== null}
+        onClose={() => setDeletingId(null)}
+        onDiscard={handleDeleteImage}
+        heading="Delete this image?"
+        message="It will no longer show in the screensaver."
+        confirmLabel="Delete"
+      />
+      <ErrorDialogue
+        isOpen={message.open}
+        onClose={() => setMessage((m) => ({ ...m, open: false }))}
+        errorHeading={message.heading}
+        errorMessage={message.text}
+      />
       <VStack className="p-6" space="lg">
         {/* Header */}
         <VStack space="sm">
@@ -261,7 +271,7 @@ export default function ScreensaverManager() {
                         action="negative"
                         variant="outline"
                         size="sm"
-                        onPress={() => handleDeleteImage(image.id)}
+                        onPress={() => setDeletingId(image.id)}
                       >
                         <ButtonIcon as={Trash2} className="text-destructive" />
                         <ButtonText className="text-destructive">Delete</ButtonText>
