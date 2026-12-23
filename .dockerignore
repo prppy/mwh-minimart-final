@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/.env
+**/.env.*
+**/.expo
+**/.DS_Store
+**/dist
+client/components/ui
+docs

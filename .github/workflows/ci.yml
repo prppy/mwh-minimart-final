@@ -1,0 +1,92 @@
+name: CI
+
+# Runs on every pull request, and on main after each merge
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the run in progress
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    services:
+      # A throwaway database: the access tests change its data
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: minimart_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:test@localhost:5432/minimart_test
+      DIRECT_URL: postgresql://postgres:test@localhost:5432/minimart_test
+      TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/minimart_test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: server/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: server/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Create the tables
+        run: pnpm exec prisma db push
+      - run: pnpm test
+
+  container:
+    name: Build and start
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: minimart_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      # The same container that goes live. This also builds the website.
+      - run: docker build --tag minimart .
+      - name: Start it
+        run: >-
+          docker run --detach --name minimart --network host
+          --env DATABASE_URL=postgresql://postgres:test@localhost:5432/minimart_test
+          --env ACCESS_TOKEN_SECRET=test --env ACCESS_TOKEN_EXPIRES_IN=15m
+          --env REFRESH_TOKEN_SECRET=test --env REFRESH_TOKEN_EXPIRES_IN=7d
+          --env PEPPERED_SECRET=test
+          minimart
+      - name: Check the website, and that private data is refused
+        run: |
+          curl --silent --fail --retry 20 --retry-delay 1 --retry-all-errors --output /dev/null http://localhost:3000/health
+          curl --silent --fail http://localhost:3000/login | grep --quiet "<html"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:3000/api/orders)" = 403
+      - name: Show the server's log
+        if: failure()
+        run: docker logs minimart

@@ -167,7 +167,9 @@ class ApiService {
   private addQueryParams(url: string, params: Record<string, any>): string {
     if (Object.keys(params).length === 0) return url;
 
-    const urlObj = new URL(url);
+    // The base is only used when the server address is a path such as "/api",
+    // which it is when the server also serves the website
+    const urlObj = new URL(url, globalThis.location?.origin);
     Object.entries(params).forEach(([key, value]) => {
       if (value !== null && value !== undefined) {
         if (Array.isArray(value)) {
