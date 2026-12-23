@@ -24,7 +24,7 @@ Shared iOS and Android devices show photos while nobody uses them.
 
 - On the website, the Delete button does nothing, so staff cannot remove a photo there. Seen on a test copy.
 - On the website, staff get no message when an upload succeeds or fails.
-- Photos are stored on the server's own disk, so they may be lost when the server is redeployed. The live server was not checked.
+- Photos are stored on the server's own disk, so they are lost at each release unless the host keeps that folder. See [Deploying](../deploy.md).
 - Photos cannot be put in a different order, although the server supports it.
 - Deleting a photo leaves its file on the server.
 

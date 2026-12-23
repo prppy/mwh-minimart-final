@@ -31,7 +31,7 @@ Everyone can see what the minimart offers, and staff keep it up to date.
 - There is no screen to manage product categories, although the server supports it.
 - There is no stock count. Out of stock is set by hand.
 - A custom display order is saved only on the device where it was made.
-- An image picked in the iOS or Android app is saved as a location on that device, so other devices probably cannot show it. Not tested.
+- An image picked from a device is not uploaded. On the website, only a temporary link to it is saved, so nobody else sees the picture. The iOS and Android apps probably have the same problem, but were not tested.
 - Sort buttons are hidden on phones.
 
 ## Not included

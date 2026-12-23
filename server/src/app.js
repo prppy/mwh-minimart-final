@@ -68,6 +68,8 @@ app.use(helmet({
       "script-src": ["'self'", "'unsafe-inline'"],
       // Product pictures are links, uploads or pasted-in image data
       "img-src": ["'self'", "data:", "blob:", "https:"],
+      // The screensaver page reads the chosen photo as image data to upload it
+      "connect-src": ["'self'", "data:"],
       // The home's network may not have https
       "upgrade-insecure-requests": null,
     },
